@@ -1,19 +1,14 @@
 /**
- * `/roles` interactive panel built from OMP's native pieces: the extension select dialog for the
- * role list / actions / thinking level, and the alt+p `ModelPickerComponent` (search, every
- * provider, role chips) in selection-only mode for choosing a model. Outside the TUI (RPC hosts)
- * model choice falls back to provider → model select dialogs.
+ * `/roles` interactive panel built from the extension select dialog: role list, actions, provider →
+ * model choice, thinking level. omp 19 no longer exposes the legacy pi-tui overlay components to
+ * extensions, so the model choice uses paged select dialogs in every mode (TUI, Tern, RPC).
  */
 import type { Api, Model } from "@oh-my-pi/pi-ai";
 import { getSupportedEfforts } from "@oh-my-pi/pi-catalog/model-thinking";
 import type { ExtensionCommandContext, ExtensionUISelectOption } from "@oh-my-pi/pi-coding-agent";
 import type { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import { createModelBrowserSource } from "@oh-my-pi/pi-coding-agent/modes/model-browser-source";
-import type { ModelBrowserSource } from "@oh-my-pi/pi-tui/overlays/model-browser";
-import { ModelPickerComponent } from "@oh-my-pi/pi-tui/overlays/model-picker";
-import type { ConfiguredThinkingLevel } from "@oh-my-pi/pi-tui/thinking";
 import { buildRoleRows, type RoleRow } from "./report";
-import { formatRoleValue, modelKey, resolveRole, rolePool } from "./resolve";
+import { type ConfiguredThinkingLevel, formatRoleValue, modelKey, resolveRole, rolePool } from "./resolve";
 import type { RoleOverrides } from "./state";
 
 export interface PanelHost {
@@ -76,7 +71,7 @@ async function editRole(ctx: ExtensionCommandContext, host: PanelHost, row: Role
 	const current = resolveRole(row.role, host.settings(), host.overrides(), ctx.modelRegistry);
 	let model = current.model;
 	if (action === changeModel) {
-		model = await pickModel(ctx, host, row.role, current.model);
+		model = await pickFromList(ctx, row.role, rolePool(row.role, host.settings(), ctx.modelRegistry));
 		if (!model) return;
 	} else if (!model) {
 		ctx.ui.notify(`角色 ${row.role} 当前无法解析为可用模型，请先更换模型`, "warning");
@@ -88,39 +83,6 @@ async function editRole(ctx: ExtensionCommandContext, host: PanelHost, row: Role
 	if (error) ctx.ui.notify(error, "error");
 }
 
-async function pickModel(
-	ctx: ExtensionCommandContext,
-	host: PanelHost,
-	role: string,
-	current: Model<Api> | undefined,
-): Promise<Model<Api> | undefined> {
-	const settings = host.settings();
-	const pool = rolePool(role, settings, ctx.modelRegistry);
-	const chatRole = pool.every(model => (model.kind ?? "chat") === "chat");
-	if (ctx.mode === "tui" && chatRole) {
-		const base = createModelBrowserSource(settings);
-		const overrides = host.overrides();
-		// Role chips in the picker reflect this session's overrides; everything else reads through.
-		const source: ModelBrowserSource = Object.create(base, {
-			getModelRole: {
-				value: (name: string) => (Object.hasOwn(overrides, name) ? overrides[name] : base.getModelRole(name)),
-			},
-		});
-		return ctx.ui.custom<Model<Api> | undefined>(
-			(tui, _theme, _keybindings, done) =>
-				new ModelPickerComponent(
-					tui,
-					source,
-					ctx.modelRegistry,
-					[],
-					{ onPick: model => done(model), onCancel: () => done(undefined) },
-					{ selectOnly: true, currentSelector: current ? modelKey(current) : undefined },
-				),
-			{ overlay: true, overlayOptions: { anchor: "bottom-center", width: "100%", maxHeight: "100%", margin: 0 } },
-		);
-	}
-	return pickFromList(ctx, role, pool);
-}
 
 /** Provider → model select dialogs, paged for hosts with option limits. */
 async function pickFromList(

@@ -49,12 +49,12 @@ Extensions are loaded when omp starts, so **restart omp once after installing**.
 - Lists every known role: built-ins plus custom roles from `modelRoles` / `cycleOrder` / `modelTags`. Nothing is hard-coded; the list comes from omp's `getKnownRoleIds`.
 - Each row shows the role, the model it actually resolves to (with thinking level), and a source tag: session / global / project / `--config` / runtime / built-in default.
 - Type to search. Press Enter on a role to open its actions:
-  - **Change model…**: opens omp's native model picker (the same component as Alt+P: search, all providers, role chips), then asks for a thinking level.
+  - **Change model…**: pick a provider, then a model (28 items per page), then a thinking level.
   - **Set thinking level…**: keeps the model, changes only the thinking level: unspecified / off / any level the model supports / auto.
   - **Restore original (…)**: removes the session override for that role.
 - The last entry, "clear all session overrides", asks for confirmation.
 - Changes apply immediately. While overrides exist, the status bar lists them.
-- RPC hosts without the native picker get a provider → model list instead, 28 items per page.
+- From omp 19 extensions can no longer reach the legacy `pi-tui` Alt+P picker component, so TUI, Tern and RPC hosts all use the list above.
 
 ### Commands
 
@@ -125,7 +125,7 @@ Results on stock omp 18.12.3, 2026-10-20 (`bun run e2e`, 19/19 passed):
 | Main agent switch | After overriding `default`, the main agent's real requests go to gemini; `reset default` switches back to haiku |
 | Fork | A forked session starts on the original config, suggests `/roles inherit`, and only inherits after running it |
 
-The real TUI was also checked: `/roles` panel → task → change model (native "Select Model" picker, search `antigravity/gemini-3.8-fl`) → thinking `low`; the panel immediately showed `task … :low` as a session override and the status bar updated.
+(omp 18 era) The real TUI was also checked: `/roles` panel → task → change model (then the native "Select Model" picker; since omp 19 the provider → model list) → thinking `low`; the panel immediately showed `task … :low` as a session override and the status bar updated.
 
 Core patch evidence is in [`core-patch/README.md`](core-patch/README.md): on 18.12.3, unit tests 7/7, probe end-to-end, plugin RPC end-to-end 6/6, and the patched source entry's TUI showing full mode.
 
@@ -175,7 +175,7 @@ src/index.ts      extension entry: session events, before_subagent_spawn routing
 src/state.ts      persisted snapshot format; tells "owned by this session" from "inherited via fork" by session ID
 src/resolve.ts    validation, role resolution, and subagent pattern rewriting on top of omp's own resolver
 src/report.ts     role table shared by /roles show and the panel
-src/panel.ts      native select + ModelPickerComponent panel; list fallback for RPC hosts
+src/panel.ts      native select panel: role list, provider → model list, thinking level
 src/commands.ts   /roles argument parsing
 test/             unit and behavior tests (bun test)
 e2e/              end-to-end scripts against real omp (RPC driver, request probe, panel driver, install check)

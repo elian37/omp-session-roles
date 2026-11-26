@@ -13,8 +13,6 @@ import type { ExtensionAPI, ExtensionCommandContext, ExtensionContext } from "@o
 import { resolveModelRoleValue } from "@oh-my-pi/pi-coding-agent/config/model-resolver";
 import { getKnownRoleIds } from "@oh-my-pi/pi-coding-agent/config/model-roles";
 import type { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { AutocompleteItem } from "@oh-my-pi/pi-tui";
-import { concreteThinkingLevel } from "@oh-my-pi/pi-tui/thinking";
 import { parseRolesArgs, USAGE } from "./commands";
 import { runRolesPanel } from "./panel";
 import { buildRoleRows, formatReport } from "./report";
@@ -28,6 +26,12 @@ import {
 	sameOverrides,
 	withoutRoles,
 } from "./state";
+
+interface AutocompleteItem {
+	value: string;
+	label: string;
+	description?: string;
+}
 
 /** Core-patch surface (see core-patch/README.md); absent on stock OMP. */
 interface CoreRoleApi {
@@ -194,7 +198,7 @@ export default function sessionRoles(pi: ExtensionAPI): void {
 				return;
 			}
 		}
-		const level = concreteThinkingLevel(thinking);
+		const level = thinking === "auto" ? undefined : thinking;
 		if (level) pi.setThinkingLevel(level);
 		mainRoleHint = { role, model: modelKey(target.model) };
 		ctx.ui.notify(`主 Agent（角色 ${role}）已切换到 ${formatRoleValue(target.model, thinking)}`, "info");

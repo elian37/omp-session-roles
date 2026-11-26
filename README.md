@@ -59,12 +59,12 @@ omp plugin list                          # 应列出 omp-session-roles
 - 列出全部已知角色，包括内置角色和 `modelRoles` / `cycleOrder` / `modelTags` 里的自定义角色。角色列表不写死，来自 omp 的 `getKnownRoleIds`。
 - 每行显示角色、实际解析到的模型（含 Thinking），以及来源标签：`会话` / `全局` / `项目` / `--config` / `运行时` / `内置默认`。
 - 支持输入文字搜索。在某个角色上按 Enter 打开操作菜单：
-  - **更换模型…**：打开 omp 原生模型选择器（与 Alt+P 同一个组件，支持搜索、所有 Provider、角色标记），选好后再选 Thinking Level；
+  - **更换模型…**：先选 Provider，再选模型（每页 28 项），选好后再选 Thinking Level；
   - **设置 Thinking Level…**：保持模型不变，只改 Thinking：不指定 / off / 模型支持的各档 / auto；
   - **恢复原始配置（…）**：删除该角色的会话覆盖。
 - 列表末尾有「↺ 清除全部会话覆盖」，需要确认。
 - 修改立即生效。有覆盖时状态栏显示「会话角色覆盖：task, plan」。
-- 在 RPC 宿主（如 GooeyPi）里没有原生选择器，改为「先选 Provider → 再选模型」的列表，每页 28 项。
+- omp 19 起扩展拿不到旧版 `pi-tui` 的 Alt+P 模型选择器组件，TUI、Tern、RPC 宿主统一使用上面的列表选择。
 
 ### 快捷命令
 
@@ -135,7 +135,7 @@ e2e 使用独立的会话目录、项目目录和 `--config` 覆盖文件（基�
 | 主 Agent 切换 | 覆盖 `default` 后，主 Agent 的实际请求变为 gemini；`reset default` 后恢复 haiku |
 | Fork | 分叉会话默认使用原始配置并提示 `/roles inherit`，执行后才继承 |
 
-真实 TUI 也验证过（wmux 临时窗格）：`/roles` 面板 → 选 task → 更换模型（原生 `Select Model` 选择器，搜索 `antigravity/gemini-3.8-fl`）→ Thinking 选 `low`，面板立即显示 `task … :low [会话]`，状态栏同步更新。
+（omp 18 时期）真实 TUI 也验证过（wmux 临时窗格）：`/roles` 面板 → 选 task → 更换模型（当时是原生 `Select Model` 选择器，omp 19 起改为 Provider → 模型列表）→ Thinking 选 `low`，面板立即显示 `task … :low [会话]`，状态栏同步更新。
 
 核心补丁的测试和证据见 [`core-patch/README.md`](core-patch/README.md)：18.12.3 上单测 7/7、探针端到端、插件 RPC 端到端 6/6，源码入口 TUI 显示「完整模式」。
 
@@ -185,7 +185,7 @@ src/index.ts      扩展入口：会话事件、before_subagent_spawn 路由、�
 src/state.ts      持久化快照格式；按会话 ID 区分「本会话」与「分叉继承」
 src/resolve.ts    基于 omp 自身解析器的校验、角色解析、子 Agent 模式串重写
 src/report.ts     角色表（/roles show 与面板共用）
-src/panel.ts      原生 select + ModelPickerComponent 面板；RPC 宿主的列表回退
+src/panel.ts      原生 select 面板：角色列表、Provider → 模型列表、Thinking Level
 src/commands.ts   /roles 参数解析
 test/             单元与行为测试（bun test）
 e2e/              真实 omp 端到端脚本（RPC 驱动、请求探针、面板驱动、安装检查）

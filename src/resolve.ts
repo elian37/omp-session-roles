@@ -12,8 +12,11 @@ import {
 } from "@oh-my-pi/pi-coding-agent/config/model-resolver";
 import { formatModelRoleAlias, getRoleInfo } from "@oh-my-pi/pi-coding-agent/config/model-roles";
 import type { Settings } from "@oh-my-pi/pi-coding-agent/config/settings";
-import type { ConfiguredThinkingLevel } from "@oh-my-pi/pi-tui/thinking";
+import type { ThinkingLevel } from "@oh-my-pi/pi-agent-core";
 import type { RoleOverrides } from "./state";
+
+/** A configured thinking selector: a concrete level or the session-level `auto`. */
+export type ConfiguredThinkingLevel = ThinkingLevel | "auto";
 
 export interface RoleLookup {
 	getModelRole(role: string): string | undefined;
